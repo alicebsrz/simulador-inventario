@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Aluno {
+  id          String         @id @default(uuid())
+  nome        String
+  matricula   String         @unique            // O "usuário" para fazer login
+  senha       String         @default("1234")   // A senha do aluno ou do professor
+  perfil      String         @default("ALUNO")  // Define se é "ALUNO" ou "ADMIN"
+
+  inventarios Inventario[]
+  movimentos  Movimentacao[]
+  criadoEm    DateTime       @default(now())
+}
+
+model Produto {
+  id             String         @id @default(uuid())
+  codigo         String         @unique
+  descricao      String
+  unidadeMed     String
+  armazemPadrao  String?
+  saldoSistemico Int            @default(0)
+  custoUnitario  Float          @default(0) // Novo: usado no impacto financeiro (R$)
+  localizacao    String?                    // Novo: ex. "Corredor A - Prateleira 2"
+  fotoUrl        String?                    // Novo: URL ou base64 da imagem do item
+  inventarios    Inventario[]
+  movimentos     Movimentacao[]
+}
+
+model Inventario {
+  id                   String   @id @default(uuid())
+  data                 DateTime @default(now())
+  faturadoNaoCarregado Int      @default(0)
+  contagemFisica       Int      @default(0) // O que o aluno digita
+  saldoSistema         Float    @default(0)
+  status               String   // Ex: "RECONTAGEM", "OK"
+  
+  produtoId            String
+  produto              Produto  @relation(fields: [produtoId], references: [id])
+  alunoId              String
+  aluno                Aluno    @relation(fields: [alunoId], references: [id])
+}
+
+model Movimentacao {
+  id             String   @id @default(uuid())
+  data           DateTime @default(now())
+  tipo           String   // ENTRADA ou SAIDA
+  quantidade     Int
+  custoUnitario  Float?
+  armazemOrigem  String?
+  docaDestino    String?  // Ex: "Doca 01" (para a tela de Fluxo Logístico)
+  
+  produtoId      String
+  produto        Produto  @relation(fields: [produtoId], references: [id])
+  alunoId        String
+  aluno          Aluno    @relation(fields: [alunoId], references: [id])
+}
